@@ -1,6 +1,6 @@
 [submodule "vault"]
 	path = vault
-	url = https://github.com/robotfreak/vault.git
+	url = git@github.com:robotfreak/vault.git
 [submodule "inventory"]
 	path = inventory
 	url = git@github.com:robotfreak/inventory.git
