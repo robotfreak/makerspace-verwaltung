@@ -299,6 +299,8 @@ frage() {
 
 meldung() { echo "    $*"; }
 
+ZUGAENGE=()     # neu angelegte Zugänge, install zeigt sie am Ende
+
 zufall() { python3 -c 'import secrets; print(secrets.token_hex(32))'; }
 
 enthaelt() { [[ " $1 " == *" $2 "* ]]; }
@@ -381,7 +383,7 @@ richte_ein_logger() {
         (umask 077; sed "s|^FLASK_SECRET_KEY=.*|FLASK_SECRET_KEY=$(zufall)|
             s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(zufall | cut -c1-16)|
             s|^\(TELEGRAM_[A-Z_]*\)=.*|\1=|" "$d/.env.example" > "$d/.env") || return 1
-        meldung "makerspace-logger/.env angelegt, dort steht das Passwort für den Benutzer admin"
+        ZUGAENGE+=("${NAME[logger]}: Benutzer admin, Passwort anzeigen mit: grep ADMIN_PASSWORD $d/.env")
     fi
     # start.sh legt die Datenbank in data/ an, der Dienst sonst in server/data/
     db=$d/server/data/makerspace.db
@@ -588,9 +590,13 @@ installiere() {
         [ -z "${UNIT[$k]:-}" ] || sudo systemctl --quiet enable "${UNIT[$k]}" || FEHLER=1
         neu+=("$k")
     done
+    [ ${#neu[@]} -eq 0 ] || { echo; starte start "${neu[@]}"; }
+    if [ ${#ZUGAENGE[@]} -gt 0 ]; then
+        echo
+        echo "Neu angelegte Zugänge (Passwort ändern: in der Datei, dann den Dienst neu starten):"
+        printf '  %s\n' "${ZUGAENGE[@]}"
+    fi
     [ ${#neu[@]} -gt 0 ] || return 0
-    echo
-    starte start "${neu[@]}"
     if ! systemctl is-active --quiet makerspace-nur-https; then
         echo
         echo "Die direkten Ports sind ohne gemeinsamen Login im Netz offen, bis Caddy läuft und"

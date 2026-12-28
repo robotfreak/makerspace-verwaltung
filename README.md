@@ -54,6 +54,8 @@ und startet die Dienste, auch beim Booten. Caddy und Login richtet es über `htt
 - **Nicht dabei:** Repair-Café und Heimnetz haben eigene Repos, der Node-Exporter ist ein `apt`-Paket.
 - **Vault-Renderer:** zeigt `vault/20-Bereiche/Makerspace` und `vault/20-Bereiche/Repair-Cafe`. Andere Ordner mit
   `sudo systemctl edit vault-renderer-makerspace` und `Environment=VAULT_PATH=…` im Abschnitt `[Service]`.
+- **Makerspace-Logger:** Benutzer `admin`, das Passwort erzeugt `install` zufällig und schreibt es als `ADMIN_PASSWORD` in
+  `makerspace-logger/.env`. Zum Ändern dort eintragen und `./webdienste.sh restart logger`.
 - **OpenSCAD** läuft in Docker, das muss vorher installiert sein.
 - **Labelwerk** druckt auf dem Drucker, der am Server hängt oder mit ihm gekoppelt ist. Drucker einrichten:
   [labelwerk](https://github.com/robotfreak/labelwerk). Es lauscht nur auf dem Server selbst, von anderen Geräten geht es über Caddy auf
