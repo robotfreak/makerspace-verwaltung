@@ -47,14 +47,7 @@ http:// {
 	}
 }
 
-# Lagerverwaltung (spricht selbst schon HTTPS, mit eigenem Zertifikat)
-(inventory) {
-	reverse_proxy https://127.0.0.1:5000 {
-		transport http {
-			tls_insecure_skip_verify
-		}
-	}
-}
+# Lagerverwaltung
 https://:15000 {
 	# Nur lesen, ohne Anmeldung: Labelwerk holt hier die Ortsliste
 	@labelwerk {
@@ -62,11 +55,11 @@ https://:15000 {
 		path /api/locations
 	}
 	handle @labelwerk {
-		import inventory
+		reverse_proxy 127.0.0.1:5000
 	}
 	handle {
 		import login inventory
-		import inventory
+		reverse_proxy 127.0.0.1:5000
 	}
 }
 

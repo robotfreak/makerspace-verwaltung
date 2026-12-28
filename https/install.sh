@@ -73,6 +73,12 @@ systemctl restart caddy
 for _ in $(seq 20); do [ -f "$CA" ] && break; sleep 0.5; done
 [ -f "$CA" ] || { echo "Caddy hat keine CA angelegt, siehe: journalctl -u caddy -n 50"; exit 1; }
 
+if curl -ks -m 3 -o /dev/null https://127.0.0.1:5000/; then
+    echo
+    echo "Achtung: Die Lagerverwaltung spricht auf Port 5000 noch selbst HTTPS (alte Version)."
+    echo "Port 15000 geht erst, wenn dort der neue Stand läuft: git pull in inventory, dann den Dienst neu starten."
+fi
+
 echo
 echo "Fertig. Namen im Zertifikat: ${namen//https:\/\//}"
 echo "Dashboard:                   https://$rechner.local"
