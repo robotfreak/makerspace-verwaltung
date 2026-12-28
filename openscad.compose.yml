@@ -1,0 +1,5 @@
+# Ergänzt openscad-webui/docker-compose.yml, benutzt von webdienste.sh install.
+# app.py startet sonst mit debug=True, und der Debugger wäre im ganzen Netz erreichbar.
+services:
+  web:
+    command: ["python3", "-c", "from app import app; app.run(host='0.0.0.0', port=8765)"]
