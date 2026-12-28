@@ -8,7 +8,7 @@
 #   sudo ./nur-https.sh status
 set -euo pipefail
 
-# Port 5000 (Lagerverwaltung) spricht zwar schon HTTPS, ginge aber am Login vorbei.
+# 5000 (Lagerverwaltung) lauscht ohnehin nur lokal, steht hier aber für ältere Versionen.
 PORTS="5000, 5002, 8050, 8053, 8054, 8055, 8080, 8088, 8765, 9100"
 
 TABELLE="inet makerspace_https"

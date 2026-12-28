@@ -8,7 +8,7 @@ Dienste 30 Tage lang. Jedes Gerät muss dieser CA einmal vertrauen, danach gibt 
 | Dienst | Bisher | HTTPS |
 |---|---|---|
 | Web-Dashboard | `http://raspi500.local:8050` | `https://raspi500.local` |
-| Lagerverwaltung | `https://raspi500.local:5000` | `https://raspi500.local:15000` |
+| Lagerverwaltung | `:5000`, nur noch auf dem Raspi selbst | `https://raspi500.local:15000` |
 | Repair-Café | `:5002` | `:15002` |
 | Vault-Renderer Makerspace | `:8053` | `:18053` |
 | Vault-Renderer Repair-Café | `:8054` | `:18054` |
@@ -57,6 +57,16 @@ sudo ./login.py benutzer loeschen anna
 - **Ortsliste der Lagerverwaltung:** `GET /api/locations` für Labelwerk, nur lesend.
 - **CA-Zertifikat:** `http://raspi500.local/ca.crt`.
 - **Aufrufe vom Raspi selbst** über `localhost`, damit die Health Checks laufen.
+
+### Lagerverwaltung ohne eigenes Zertifikat
+
+Die Lagerverwaltung spricht nur noch HTTP und nur auf `127.0.0.1:5000`. Ihr altes `cert.pem` braucht niemand mehr.
+Beim Umstieg müssen beide Seiten zusammen wechseln, sonst antwortet `:15000` mit einem Fehler:
+
+1. Neuen Stand von `inventory` holen und den Dienst neu starten.
+2. Direkt danach `sudo ./install.sh` ausführen. Es warnt, wenn die Lagerverwaltung noch die alte Version ist.
+
+`https://raspi500.local:5000` geht danach nicht mehr. Lesezeichen und Labelwerk brauchen `:15000`.
 
 ## 2. Geräten die CA beibringen
 
