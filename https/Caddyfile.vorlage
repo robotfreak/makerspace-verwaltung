@@ -1,0 +1,79 @@
+# Vorlage: install.sh ersetzt @NAMEN@ und schreibt das Ergebnis nach /etc/caddy/Caddyfile.
+#
+# Caddy nimmt HTTPS an und reicht an die Dienste auf demselben Raspi weiter.
+# Regel für die Ports: HTTPS-Port = bisheriger Port + 10000. Nur das Dashboard liegt auf 443.
+# Neuer Dienst: Block kopieren, Ports anpassen, install.sh noch einmal ausführen.
+{
+	# Zertifikate kommen aus Caddys eigener CA, nichts geht ins Internet.
+	local_certs
+	skip_install_trust
+	# Die Umleitung steht unten von Hand, sonst verdeckt sie /ca.crt.
+	auto_https disable_redirects
+}
+
+# Port 80: CA-Zertifikat für die Geräte ausliefern, alles andere auf HTTPS umleiten
+http:// {
+	handle /ca.crt {
+		root * /var/lib/caddy/.local/share/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		redir https://{host}{uri}
+	}
+}
+
+# Web-Dashboard. Die Namen gelten auch für die Zertifikate aller folgenden Ports.
+@NAMEN@ {
+	reverse_proxy 127.0.0.1:8050
+}
+
+# Lagerverwaltung (spricht selbst schon HTTPS, mit eigenem Zertifikat)
+https://:15000 {
+	reverse_proxy https://127.0.0.1:5000 {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+}
+
+# Repair-Café
+https://:15002 {
+	reverse_proxy 127.0.0.1:5002
+}
+
+# Vault-Renderer Makerspace
+https://:18053 {
+	reverse_proxy 127.0.0.1:8053
+}
+
+# Vault-Renderer Repair-Café
+https://:18054 {
+	reverse_proxy 127.0.0.1:8054
+}
+
+# Himalaya-Webmail
+https://:18055 {
+	reverse_proxy 127.0.0.1:8055
+}
+
+# Makerspace-Logger
+https://:18080 {
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Heimnetz
+https://:18088 {
+	reverse_proxy 127.0.0.1:8088
+}
+
+# OpenSCAD-Web-UI
+https://:18765 {
+	reverse_proxy 127.0.0.1:8765
+}
+
+# Node-Exporter
+https://:19100 {
+	reverse_proxy 127.0.0.1:9100
+}
