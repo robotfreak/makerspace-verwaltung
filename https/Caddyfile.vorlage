@@ -1,6 +1,6 @@
 # Vorlage: install.sh ersetzt @NAMEN@ und schreibt das Ergebnis nach /etc/caddy/Caddyfile.
 #
-# Caddy nimmt HTTPS an und reicht an die Dienste auf demselben Raspi weiter.
+# Caddy nimmt HTTPS an und reicht an die Dienste auf demselben Server weiter.
 # Regel für die Ports: HTTPS-Port = bisheriger Port + 10000. Nur das Dashboard liegt auf 443.
 # Neuer Dienst: Block kopieren, Ports anpassen, install.sh noch einmal ausführen.
 {
@@ -12,7 +12,7 @@
 }
 
 # Anmeldung über login.py. Aufruf: import login <kürzel>, Kürzel siehe DIENSTE in login.py.
-# Aufrufe vom Raspi selbst (Health Checks des Dashboards) brauchen keine Anmeldung.
+# Aufrufe vom Server selbst (Health Checks des Dashboards) brauchen keine Anmeldung.
 (login) {
 	@von_aussen_{args.0} not remote_ip 127.0.0.0/8 ::1
 	forward_auth @von_aussen_{args.0} 127.0.0.1:8049 {

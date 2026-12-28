@@ -1,9 +1,9 @@
 #!/bin/bash
-# Richtet Caddy als HTTPS-Zugang mit gemeinsamem Login für alle Webdienste auf diesem Raspi ein.
+# Richtet Caddy als HTTPS-Zugang mit gemeinsamem Login für alle Webdienste auf diesem Server ein.
 # Die Dienste selbst bleiben unverändert und sind weiter auch über HTTP erreichbar,
 # ohne Login, bis `nur-https.sh an` das abschaltet. Kann beliebig oft ausgeführt werden.
 #
-#   sudo ./install.sh [weitere Namen ...]      z. B. sudo ./install.sh raspi500-home
+#   sudo ./install.sh [weitere Namen ...]      z. B. sudo ./install.sh mein-server-home
 set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "Bitte mit sudo starten."; exit 1; }
@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 ZIEL=/etc/caddy/Caddyfile
 CA=/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
 
-# Namen und Adressen, unter denen der Raspi im Browser geöffnet wird
+# Namen und Adressen, unter denen der Server im Browser geöffnet wird
 rechner=$(hostname -s)
 ips=$(ip -4 -o addr show scope global | awk '$2 !~ /^(docker|br-|veth)/ {sub("/.*", "", $4); print $4}')
 namen=""
@@ -28,6 +28,7 @@ if ! command -v caddy >/dev/null; then
         ss -ltnp '( sport = :80 or sport = :443 )'
         exit 1
     fi
+    command -v apt-get >/dev/null || { echo "Caddy fehlt und apt gibt es hier nicht. Bitte von Hand installieren."; exit 1; }
     apt-get update
     apt-get install -y caddy
 fi

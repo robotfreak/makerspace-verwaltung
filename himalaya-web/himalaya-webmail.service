@@ -1,14 +1,17 @@
+# Vorlage für /etc/systemd/system/himalaya-webmail.service. In himalaya-web/ ausführen, als der Benutzer,
+# dem die Himalaya-Konfiguration gehört:
+#   python3 -m venv venv && venv/bin/pip install -r requirements.txt
+#   sed "s|@USER@|$USER|; s|@HOME@|$HOME|; s|@DIR@|$PWD|" himalaya-webmail.service | sudo tee /etc/systemd/system/himalaya-webmail.service
 [Unit]
 Description=Himalaya Webmail - Web-Interface für Himalaya CLI
 After=network.target
 
 [Service]
 Type=exec
-User=pi
-Group=pi
-WorkingDirectory=/home/pi/makerspace-verwaltung/himalaya-web
-Environment="PATH=/home/pi/makerspace-verwaltung/himalaya-web/venv/bin:/home/pi/.local/bin:/usr/local/bin:/usr/bin:/bin"
-ExecStart=/home/pi/makerspace-verwaltung/himalaya-web/venv/bin/python app.py
+User=@USER@
+WorkingDirectory=@DIR@
+Environment="PATH=@DIR@/venv/bin:@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=@DIR@/venv/bin/python app.py
 Restart=on-failure
 RestartSec=5
 
