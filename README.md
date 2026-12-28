@@ -20,8 +20,8 @@ Anleitung.
 
 Ohne `sudo` aufrufen, das Skript fragt selbst nach dem Passwort. Die Kürzel zeigt `status`.
 
-- Das Skript startet die systemd-Dienste und Container, die auf dem Server **schon eingerichtet** sind. Es richtet keine
-  neuen ein. Dienste ohne Einrichtung meldet es als „nicht eingerichtet“.
+- `start` benutzt die systemd-Dienste und Container, die auf dem Server **schon eingerichtet** sind. Fehlende meldet es
+  als „nicht eingerichtet“, einrichten geht mit `install`, siehe unten.
 - Ist der Port eines Dienstes schon belegt, startet es keinen zweiten.
 - Nach dem Start wartet es bis zu 30 Sekunden, ob jeder Dienst auf seinem Port antwortet. Sonst nennt es den Befehl
   für das Log.
@@ -35,3 +35,26 @@ Heißt ein Dienst auf dem Server anders als erwartet, zeigt `status` bei laufend
 ```
 vault-makerspace=mein-dienstname
 ```
+
+## Einrichten und entfernen
+
+```bash
+./webdienste.sh install              # alles, was fehlt; fragt vorher
+./webdienste.sh install logger       # nur einen Dienst
+./webdienste.sh deinstall logger     # wieder entfernen, Daten bleiben
+```
+
+`install` holt leere Submodule, legt die Python-Umgebungen und die fehlende Konfiguration an, schreibt die systemd-Units
+und startet die Dienste, auch beim Booten. Caddy und Login richtet es über `https/install.sh` ein, beide zusammen.
+
+- **Vorhandenes bleibt, wie es ist:** Eingerichtete Dienste, belegte Ports, `.env`, `config.yaml` und Datenbanken fasst
+  `install` nicht an. Läuft ein Dienst unter anderem Namen, vorher in `webdienste.local` eintragen.
+- **Nur auf Nennung:** `webmail` (kein Login, wird eingerichtet, aber nicht gestartet) und `usb-bridge` (braucht ein
+  angeschlossenes Terminal).
+- **Nicht dabei:** Repair-Café und Heimnetz haben eigene Repos, der Node-Exporter ist ein `apt`-Paket.
+- **Vault-Renderer:** zeigt `vault/20-Bereiche/Makerspace` und `vault/20-Bereiche/Repair-Cafe`. Andere Ordner mit
+  `sudo systemctl edit vault-renderer-makerspace` und `Environment=VAULT_PATH=…` im Abschnitt `[Service]`.
+- **OpenSCAD** läuft in Docker, das muss vorher installiert sein.
+
+`deinstall` entfernt nur, was `install` eingerichtet hat, samt Autostart und Python-Umgebung. Von Hand eingerichtete
+Dienste bleiben stehen. Datenbanken, `.env`, `config.yaml`, Login-Benutzer und die CA werden nie gelöscht.
