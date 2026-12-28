@@ -39,7 +39,7 @@ VERSUCHE, FENSTER = 8, 15 * 60  # Fehlversuche je Adresse und Zeitraum in Sekund
 
 # Kürzel aus der Caddyfile (login <kürzel>), für --nur
 DIENSTE = ["dashboard", "inventory", "repair-cafe", "vault-makerspace", "vault-repair-cafe",
-           "webmail", "heimnetz", "openscad", "metriken"]
+           "webmail", "heimnetz", "openscad", "labelwerk", "metriken"]
 
 
 # --- Benutzer ---

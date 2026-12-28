@@ -105,6 +105,16 @@ https://:18765 {
 	reverse_proxy 127.0.0.1:8765
 }
 
+# Labelwerk. Der Druckserver nimmt nur Aufrufe von localhost-Seiten an. Vor fremden Webseiten schützt
+# weiterhin sein eigener Header X-Labelwerk, den Browser ohne CORS-Freigabe nicht mitschicken.
+https://:18766 {
+	import login labelwerk
+	reverse_proxy 127.0.0.1:8766 {
+		header_up Host localhost
+		header_up -Origin
+	}
+}
+
 # Node-Exporter
 https://:19100 {
 	import login metriken

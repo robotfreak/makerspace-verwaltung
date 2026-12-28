@@ -16,12 +16,13 @@ Dienste 30 Tage lang. Jedes Gerät muss dieser CA einmal vertrauen, danach gibt 
 | Makerspace-Logger | `:8080` | `:18080` |
 | Heimnetz | `:8088` | `:18088` |
 | OpenSCAD-Web-UI | `:8765` | `:18765` |
+| Labelwerk | `:8766`, nur auf dem Server selbst | `:18766` |
 | Node-Exporter | `:9100` | `:19100` |
 
 Regel: HTTPS-Port = bisheriger Port + 10000. Läuft ein Dienst nicht, antwortet sein HTTPS-Port mit 502.
 
-Labelwerk fehlt in der Liste, weil es nur auf dem eigenen Rechner unter `http://localhost:8765` lauscht.
-Dort geht nichts übers Netz, und Browser behandeln `localhost` wie eine HTTPS-Seite.
+Labelwerk druckt auf dem Drucker, der am Server hängt oder mit ihm gekoppelt ist. Hängt der Drucker an einem anderen
+Rechner, startet man es dort wie bisher von Hand unter `http://localhost:8765`, ganz ohne Caddy.
 
 ## 1. Caddy einrichten
 
@@ -86,7 +87,9 @@ hat, kann für alle diese Geräte beliebige Seiten fälschen.
 
 - **Dashboard:** in `config.yaml` die Adressen aus `config.yaml.example` übernehmen (`https://{host}:18080` usw.) und
   `sudo systemctl restart web-dashboard`.
-- **Labelwerk:** `print_server.py` mit `--ca ca.crt --inventory https://mein-server.local:15000 --logger https://mein-server.local:18080` starten.
+- **Labelwerk auf dem Server:** Damit die Label-Knöpfe in Lagerverwaltung und Logger dorthin führen, in beide `.env`
+  `LABELWERK_URL=https://mein-server.local:18766` eintragen und die zwei Dienste neu starten.
+- **Labelwerk auf einem anderen Rechner:** `print_server.py` mit `--ca ca.crt --inventory https://mein-server.local:15000 --logger https://mein-server.local:18080` starten.
 
 ## 4. Direkte Ports sperren
 
@@ -105,5 +108,5 @@ Vorher beachten:
   `nur-https.sh` streichen, der Logger hat ja einen eigenen Login. Über USB ist nichts zu tun.
 - **Repair-Café:** Der Link „Vault-Doku“ zeigt fest auf `http://<server>:8054/` und muss vorher auf
   `https://…:18054/` geändert werden. Tablets brauchen die CA und die neue Adresse.
-- **Labelwerk** muss die Lagerverwaltung über `:15000` abfragen, nicht mehr über `:5000`.
+- **Labelwerk auf einem anderen Rechner** muss die Lagerverwaltung über `:15000` abfragen, nicht mehr über `:5000`.
 - **Prometheus** o. Ä. auf einem anderen Rechner kommt nicht mehr an den Node-Exporter. Dann `9100` aus `PORTS` streichen.

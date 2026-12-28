@@ -22,6 +22,7 @@ repair-cafe       | 5002 | Repair-Café                | repair-cafe
 vault-makerspace  | 8053 | Vault-Renderer Makerspace  | vault-renderer-makerspace makerspace-vault-renderer vault-makerspace
 vault-repair-cafe | 8054 | Vault-Renderer Repair-Café | vault-renderer vault-renderer-repair-cafe
 openscad          | 8765 | OpenSCAD-Web-UI            | openscad-webui docker:openscad-redis,openscad-worker,openscad-web
+labelwerk         | 8766 | Labelwerk                  | labelwerk
 heimnetz          | 8088 | Heimnetz                   | heimnetz
 metriken          | 9100 | Node-Exporter              | prometheus-node-exporter node_exporter node-exporter
 webmail           | 8055 | Himalaya-Webmail           | himalaya-webmail
@@ -276,6 +277,7 @@ declare -A UNIT=(
     [usb-bridge]=usb-serial-bridge
     [vault-makerspace]=vault-renderer-makerspace
     [vault-repair-cafe]=vault-renderer-repair-cafe
+    [labelwerk]=labelwerk
     [webmail]=himalaya-webmail
     [dashboard]=web-dashboard
 )
@@ -296,6 +298,8 @@ frage() {
 }
 
 meldung() { echo "    $*"; }
+
+ZUGAENGE=()     # neu angelegte Zugänge, install zeigt sie am Ende
 
 zufall() { python3 -c 'import secrets; print(secrets.token_hex(32))'; }
 
@@ -379,7 +383,7 @@ richte_ein_logger() {
         (umask 077; sed "s|^FLASK_SECRET_KEY=.*|FLASK_SECRET_KEY=$(zufall)|
             s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(zufall | cut -c1-16)|
             s|^\(TELEGRAM_[A-Z_]*\)=.*|\1=|" "$d/.env.example" > "$d/.env") || return 1
-        meldung "makerspace-logger/.env angelegt, dort steht das Passwort für den Benutzer admin"
+        ZUGAENGE+=("${NAME[logger]}: Benutzer admin, Passwort anzeigen mit: grep ADMIN_PASSWORD $d/.env")
     fi
     # start.sh legt die Datenbank in data/ an, der Dienst sonst in server/data/
     db=$d/server/data/makerspace.db
@@ -476,6 +480,39 @@ richte_ein_openscad() {
     compose_openscad up -d --build
 }
 
+richte_ein_labelwerk() {
+    local d=$BASIS/labelwerk
+    hole labelwerk print_server.py || return 1
+    # Lagerverwaltung und Logger laufen auf demselben Server, deshalb ohne Umweg über Caddy
+    schreibe_unit "${UNIT[labelwerk]}" <<UNIT || return 1
+[Unit]
+Description=Labelwerk (Etikettendruck)
+After=network.target cups.service bluetooth.service
+
+[Service]
+User=$(id -un)
+WorkingDirectory=$d
+Environment=PYTHONUNBUFFERED=1
+Environment=LABELWERK_INVENTORY=http://127.0.0.1:${PORT[inventory]}
+Environment=LABELWERK_LOGGER=http://127.0.0.1:${PORT[logger]}
+ExecStart=$(command -v python3) print_server.py --port ${PORT[labelwerk]}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    if ! command -v lpstat >/dev/null; then
+        meldung "CUPS fehlt, ohne geht nur der Druck über Bluetooth: sudo apt install cups"
+    elif [ -z "$(lpstat -e 2>/dev/null)" ]; then
+        meldung "CUPS kennt noch keinen Drucker, siehe labelwerk/README.md"
+    fi
+    meldung "Gedruckt wird auf dem Drucker, der an diesem Rechner hängt oder mit ihm gekoppelt ist"
+    if caddy_von_hier && ! grep -q "https://:1${PORT[labelwerk]}" /etc/caddy/Caddyfile; then
+        meldung "Caddy kennt Labelwerk noch nicht, bitte noch einmal ausführen: sudo $BASIS/https/install.sh"
+    fi
+}
+
 richte_ein_caddy() { sudo "$BASIS/https/install.sh"; }
 
 caddy_von_hier() { grep -qs "install.sh ersetzt" /etc/caddy/Caddyfile; }
@@ -553,9 +590,13 @@ installiere() {
         [ -z "${UNIT[$k]:-}" ] || sudo systemctl --quiet enable "${UNIT[$k]}" || FEHLER=1
         neu+=("$k")
     done
+    [ ${#neu[@]} -eq 0 ] || { echo; starte start "${neu[@]}"; }
+    if [ ${#ZUGAENGE[@]} -gt 0 ]; then
+        echo
+        echo "Neu angelegte Zugänge (Passwort ändern: in der Datei, dann den Dienst neu starten):"
+        printf '  %s\n' "${ZUGAENGE[@]}"
+    fi
     [ ${#neu[@]} -gt 0 ] || return 0
-    echo
-    starte start "${neu[@]}"
     if ! systemctl is-active --quiet makerspace-nur-https; then
         echo
         echo "Die direkten Ports sind ohne gemeinsamen Login im Netz offen, bis Caddy läuft und"

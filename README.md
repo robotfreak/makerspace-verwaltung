@@ -54,7 +54,13 @@ und startet die Dienste, auch beim Booten. Caddy und Login richtet es über `htt
 - **Nicht dabei:** Repair-Café und Heimnetz haben eigene Repos, der Node-Exporter ist ein `apt`-Paket.
 - **Vault-Renderer:** zeigt `vault/20-Bereiche/Makerspace` und `vault/20-Bereiche/Repair-Cafe`. Andere Ordner mit
   `sudo systemctl edit vault-renderer-makerspace` und `Environment=VAULT_PATH=…` im Abschnitt `[Service]`.
+- **Makerspace-Logger:** Benutzer `admin`, das Passwort erzeugt `install` zufällig und schreibt es als `ADMIN_PASSWORD` in
+  `makerspace-logger/.env`. Zum Ändern dort eintragen und `./webdienste.sh restart logger`.
 - **OpenSCAD** läuft in Docker, das muss vorher installiert sein.
+- **Labelwerk** druckt auf dem Drucker, der am Server hängt oder mit ihm gekoppelt ist. Drucker einrichten:
+  [labelwerk](https://github.com/robotfreak/labelwerk). Es lauscht nur auf dem Server selbst, von anderen Geräten geht es über Caddy auf
+  Port 18766. Die Label-Knöpfe in Lagerverwaltung und Logger brauchen dafür `LABELWERK_URL`, siehe
+  [https/README.md](https/README.md#3-links-umstellen).
 
 `deinstall` entfernt nur, was `install` eingerichtet hat, samt Autostart und Python-Umgebung. Von Hand eingerichtete
 Dienste bleiben stehen. Datenbanken, `.env`, `config.yaml`, Login-Benutzer und die CA werden nie gelöscht.
