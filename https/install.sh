@@ -1,7 +1,7 @@
 #!/bin/bash
-# Richtet Caddy als HTTPS-Zugang für alle Webdienste auf diesem Raspi ein.
+# Richtet Caddy als HTTPS-Zugang mit gemeinsamem Login für alle Webdienste auf diesem Raspi ein.
 # Die Dienste selbst bleiben unverändert und sind weiter auch über HTTP erreichbar,
-# bis `nur-https.sh an` das abschaltet. Kann beliebig oft ausgeführt werden.
+# ohne Login, bis `nur-https.sh an` das abschaltet. Kann beliebig oft ausgeführt werden.
 #
 #   sudo ./install.sh [weitere Namen ...]      z. B. sudo ./install.sh raspi500-home
 set -euo pipefail
@@ -40,6 +40,27 @@ caddy validate --config "$neu" --adapter caddyfile >/dev/null 2>&1 || {
     exit 1
 }
 
+# --- Login-Dienst ---
+LOGIN=/etc/makerspace-login
+getent passwd makerspace-login >/dev/null ||
+    useradd --system --user-group --no-create-home --shell /usr/sbin/nologin makerspace-login
+install -d -o root -g makerspace-login -m 750 "$LOGIN"
+if [ ! -s "$LOGIN/geheimnis" ]; then
+    (umask 077; head -c 32 /dev/urandom > "$LOGIN/geheimnis")
+fi
+chown root:makerspace-login "$LOGIN/geheimnis"
+chmod 640 "$LOGIN/geheimnis"
+if [ -z "$(python3 login.py benutzer liste)" ]; then
+    read -rp "Erster Benutzer für den Login: " benutzer
+    python3 login.py benutzer setzen "$benutzer"
+fi
+install -D -m 644 login.py /usr/local/lib/makerspace-login/login.py
+install -m 644 makerspace-login.service /etc/systemd/system/makerspace-login.service
+systemctl daemon-reload
+systemctl enable makerspace-login
+systemctl restart makerspace-login
+
+# --- Caddy ---
 # Eine Caddyfile, die nicht von hier stammt, einmalig sichern
 if [ -f "$ZIEL" ] && ! grep -q "install.sh ersetzt" "$ZIEL"; then
     cp -p "$ZIEL" "$ZIEL.vorher.$(date +%Y%m%d-%H%M%S)"

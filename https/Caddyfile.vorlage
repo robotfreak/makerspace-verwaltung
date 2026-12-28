@@ -11,6 +11,15 @@
 	auto_https disable_redirects
 }
 
+# Anmeldung über login.py. Aufruf: import login <kürzel>, Kürzel siehe DIENSTE in login.py.
+# Aufrufe vom Raspi selbst (Health Checks des Dashboards) brauchen keine Anmeldung.
+(login) {
+	@von_aussen_{args.0} not remote_ip 127.0.0.0/8 ::1
+	forward_auth @von_aussen_{args.0} 127.0.0.1:8049 {
+		uri /pruefen?dienst={args.0}
+	}
+}
+
 # Port 80: CA-Zertifikat für die Geräte ausliefern, alles andere auf HTTPS umleiten
 http:// {
 	handle /ca.crt {
@@ -26,54 +35,85 @@ http:// {
 
 # Web-Dashboard. Die Namen gelten auch für die Zertifikate aller folgenden Ports.
 @NAMEN@ {
-	reverse_proxy 127.0.0.1:8050
+	handle /login {
+		reverse_proxy 127.0.0.1:8049
+	}
+	handle /logout {
+		reverse_proxy 127.0.0.1:8049
+	}
+	handle {
+		import login dashboard
+		reverse_proxy 127.0.0.1:8050
+	}
 }
 
 # Lagerverwaltung (spricht selbst schon HTTPS, mit eigenem Zertifikat)
-https://:15000 {
+(inventory) {
 	reverse_proxy https://127.0.0.1:5000 {
 		transport http {
 			tls_insecure_skip_verify
 		}
 	}
 }
+https://:15000 {
+	# Nur lesen, ohne Anmeldung: Labelwerk holt hier die Ortsliste
+	@labelwerk {
+		method GET
+		path /api/locations
+	}
+	handle @labelwerk {
+		import inventory
+	}
+	handle {
+		import login inventory
+		import inventory
+	}
+}
 
 # Repair-Café
 https://:15002 {
+	import login repair-cafe
 	reverse_proxy 127.0.0.1:5002
 }
 
 # Vault-Renderer Makerspace
 https://:18053 {
+	import login vault-makerspace
 	reverse_proxy 127.0.0.1:8053
 }
 
 # Vault-Renderer Repair-Café
 https://:18054 {
+	import login vault-repair-cafe
 	reverse_proxy 127.0.0.1:8054
 }
 
 # Himalaya-Webmail
 https://:18055 {
+	import login webmail
 	reverse_proxy 127.0.0.1:8055
 }
 
-# Makerspace-Logger
+# Makerspace-Logger. Ohne "import login": Er hat einen eigenen Login (admin), und Terminals und
+# Labelwerk müssen ihre API ohne Anmeldung erreichen.
 https://:18080 {
 	reverse_proxy 127.0.0.1:8080
 }
 
 # Heimnetz
 https://:18088 {
+	import login heimnetz
 	reverse_proxy 127.0.0.1:8088
 }
 
 # OpenSCAD-Web-UI
 https://:18765 {
+	import login openscad
 	reverse_proxy 127.0.0.1:8765
 }
 
 # Node-Exporter
 https://:19100 {
+	import login metriken
 	reverse_proxy 127.0.0.1:9100
 }

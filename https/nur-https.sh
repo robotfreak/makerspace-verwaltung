@@ -1,5 +1,6 @@
 #!/bin/bash
-# Sperrt die unverschlüsselten Ports für andere Geräte. Auf dem Raspi selbst bleiben sie
+# Sperrt die direkten Ports der Dienste für andere Geräte. Übrig bleibt nur der Weg über Caddy,
+# also HTTPS mit Login. Auf dem Raspi selbst bleiben sie
 # offen, denn Caddy, die Health Checks und die USB-Bridge des Loggers brauchen sie.
 #
 #   sudo ./nur-https.sh an       sperren, auch nach einem Neustart
@@ -7,8 +8,8 @@
 #   sudo ./nur-https.sh status
 set -euo pipefail
 
-# Port 5000 (Lagerverwaltung) fehlt absichtlich: er spricht schon HTTPS.
-PORTS="5002, 8050, 8053, 8054, 8055, 8080, 8088, 8765, 9100"
+# Port 5000 (Lagerverwaltung) spricht zwar schon HTTPS, ginge aber am Login vorbei.
+PORTS="5000, 5002, 8050, 8053, 8054, 8055, 8080, 8088, 8765, 9100"
 
 TABELLE="inet makerspace_https"
 REGELN=/etc/makerspace-https.nft
@@ -55,13 +56,13 @@ aus)
     systemctl disable --now makerspace-nur-https 2>/dev/null || true
     rm -f "$UNIT" "$REGELN"
     systemctl daemon-reload
-    echo "Sperre aufgehoben, HTTP geht wieder."
+    echo "Sperre aufgehoben. Die Dienste sind wieder direkt und ohne Login erreichbar."
     ;;
 status)
     if nft list table $TABELLE 2>/dev/null; then echo "Sperre ist an."; else echo "Sperre ist aus."; fi
     ;;
 *)
-    sed -n '2,8p' "$0"
+    sed -n '2,9p' "$0"
     exit 1
     ;;
 esac

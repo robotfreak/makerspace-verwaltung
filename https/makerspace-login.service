@@ -1,0 +1,20 @@
+[Unit]
+Description=Gemeinsamer Login für die Webdienste
+After=network.target
+
+[Service]
+User=makerspace-login
+Group=makerspace-login
+ExecStart=/usr/bin/python3 /usr/local/lib/makerspace-login/login.py server
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
