@@ -1,14 +1,14 @@
-# HTTPS und Login für alle Webdienste auf dem Raspi
+# HTTPS und Login für alle Webdienste auf dem Server
 
-Ein [Caddy](https://caddyserver.com/) auf dem Raspi nimmt HTTPS an und reicht an die Dienste weiter.
+Ein [Caddy](https://caddyserver.com/) auf dem Server nimmt HTTPS an und reicht an die Dienste weiter.
 Die Dienste selbst bleiben, wie sie sind. Zertifikate stellt Caddy mit einer eigenen kleinen CA aus und
 erneuert sie selbst. Vor den Diensten steht ein gemeinsamer Login (`login.py`): einmal anmelden, dann gehen alle
 Dienste 30 Tage lang. Jedes Gerät muss dieser CA einmal vertrauen, danach gibt es keine Warnungen mehr.
 
 | Dienst | Bisher | HTTPS |
 |---|---|---|
-| Web-Dashboard | `http://raspi500.local:8050` | `https://raspi500.local` |
-| Lagerverwaltung | `:5000`, nur noch auf dem Raspi selbst | `https://raspi500.local:15000` |
+| Web-Dashboard | `http://mein-server.local:8050` | `https://mein-server.local` |
+| Lagerverwaltung | `:5000`, nur noch auf dem Server selbst | `https://mein-server.local:15000` |
 | Repair-Café | `:5002` | `:15002` |
 | Vault-Renderer Makerspace | `:8053` | `:18053` |
 | Vault-Renderer Repair-Café | `:8054` | `:18054` |
@@ -26,12 +26,12 @@ Dort geht nichts übers Netz, und Browser behandeln `localhost` wie eine HTTPS-S
 ## 1. Caddy einrichten
 
 ```bash
-cd ~/work/makerspace-verwaltung/https
+cd makerspace-verwaltung/https
 sudo ./install.sh
 ```
 
 Das Skript trägt Rechnername, `.local`-Name und die aktuellen IPv4-Adressen ins Zertifikat ein. Weitere
-Namen einfach anhängen, z. B. `sudo ./install.sh raspi500-home`. Ändert sich die IP-Adresse oder die
+Namen einfach anhängen, z. B. `sudo ./install.sh mein-server-home`. Ändert sich die IP-Adresse oder die
 `Caddyfile.vorlage`, das Skript noch einmal ausführen. Beim ersten Mal fragt es nach Benutzer und Passwort
 für den Login.
 
@@ -48,15 +48,15 @@ sudo ./login.py benutzer loeschen anna
 ```
 
 Änderungen gelten sofort. Ein neues Passwort meldet den Benutzer überall ab. Abmelden geht auf
-`https://raspi500.local/login`. Nach acht Fehlversuchen ist die Adresse 15 Minuten gesperrt.
+`https://mein-server.local/login`. Nach acht Fehlversuchen ist die Adresse 15 Minuten gesperrt.
 
 ### Was ohne gemeinsamen Login erreichbar ist
 
 - **Makerspace-Logger:** hat einen eigenen Login (`admin`, `ADMIN_PASSWORD` in der `.env`). Offen sind dort wie bisher
   die Filamentliste für Labelwerk und die Terminal-Endpunkte, solange `TERMINAL_TOKEN` leer ist.
 - **Ortsliste der Lagerverwaltung:** `GET /api/locations` für Labelwerk, nur lesend.
-- **CA-Zertifikat:** `http://raspi500.local/ca.crt`.
-- **Aufrufe vom Raspi selbst** über `localhost`, damit die Health Checks laufen.
+- **CA-Zertifikat:** `http://mein-server.local/ca.crt`.
+- **Aufrufe vom Server selbst** über `localhost`, damit die Health Checks laufen.
 
 ### Lagerverwaltung ohne eigenes Zertifikat
 
@@ -66,27 +66,27 @@ Beim Umstieg müssen beide Seiten zusammen wechseln, sonst antwortet `:15000` mi
 1. Neuen Stand von `inventory` holen und den Dienst neu starten.
 2. Direkt danach `sudo ./install.sh` ausführen. Es warnt, wenn die Lagerverwaltung noch die alte Version ist.
 
-`https://raspi500.local:5000` geht danach nicht mehr. Lesezeichen und Labelwerk brauchen `:15000`.
+`https://mein-server.local:5000` geht danach nicht mehr. Lesezeichen und Labelwerk brauchen `:15000`.
 
 ## 2. Geräten die CA beibringen
 
-Auf jedem Gerät `http://raspi500.local/ca.crt` öffnen und installieren:
+Auf jedem Gerät `http://mein-server.local/ca.crt` öffnen und installieren:
 
 - **Android:** Einstellungen → Sicherheit → Verschlüsselung und Anmeldedaten → Zertifikat installieren → CA-Zertifikat
 - **iOS/iPadOS:** Profil unter Einstellungen → Allgemein → VPN und Geräteverwaltung installieren, danach unter
   Allgemein → Info → Zertifikatsvertrauenseinstellungen einschalten
-- **Debian/Ubuntu:** nach `/usr/local/share/ca-certificates/raspi500.crt` kopieren und `sudo update-ca-certificates`.
+- **Debian/Ubuntu:** nach `/usr/local/share/ca-certificates/mein-server.crt` kopieren und `sudo update-ca-certificates`.
   Firefox und Chrome haben eigene Listen: dort in den Zertifikatseinstellungen als Zertifizierungsstelle importieren.
 
 Die Datei kommt über HTTP. Wer sichergehen will, vergleicht den SHA-256-Fingerabdruck mit der Ausgabe von
-`install.sh`. Der private Schlüssel der CA liegt unter `/var/lib/caddy` und darf den Raspi nie verlassen: Wer ihn
+`install.sh`. Der private Schlüssel der CA liegt unter `/var/lib/caddy` und darf den Server nie verlassen: Wer ihn
 hat, kann für alle diese Geräte beliebige Seiten fälschen.
 
 ## 3. Links umstellen
 
 - **Dashboard:** in `config.yaml` die Adressen aus `config.yaml.example` übernehmen (`https://{host}:18080` usw.) und
   `sudo systemctl restart web-dashboard`.
-- **Labelwerk:** `print_server.py` mit `--ca ca.crt --inventory https://raspi500.local:15000 --logger https://raspi500.local:18080` starten.
+- **Labelwerk:** `print_server.py` mit `--ca ca.crt --inventory https://mein-server.local:15000 --logger https://mein-server.local:18080` starten.
 
 ## 4. Direkte Ports sperren
 
@@ -96,14 +96,14 @@ Erst wenn alle Geräte über HTTPS funktionieren:
 sudo ./nur-https.sh an       # rückgängig mit: aus
 ```
 
-Danach kommen andere Geräte nur noch über HTTPS und Login an die Dienste. Die alten Ports sind für sie gesperrt. Auf dem Raspi selbst bleiben sie offen, die
+Danach kommen andere Geräte nur noch über HTTPS und Login an die Dienste. Die alten Ports sind für sie gesperrt. Auf dem Server selbst bleiben sie offen, die
 USB-Bridge des Loggers und die Health Checks laufen also weiter.
 
 Vorher beachten:
 
 - **ESP32-Terminal über WLAN** (`USE_USB_SERIAL 0`): braucht HTTP auf 8080. Dann `8080` aus `PORTS` in
   `nur-https.sh` streichen, der Logger hat ja einen eigenen Login. Über USB ist nichts zu tun.
-- **Repair-Café:** Der Link „Vault-Doku“ zeigt fest auf `http://raspi500-home:8054/` und muss vorher auf
+- **Repair-Café:** Der Link „Vault-Doku“ zeigt fest auf `http://<server>:8054/` und muss vorher auf
   `https://…:18054/` geändert werden. Tablets brauchen die CA und die neue Adresse.
 - **Labelwerk** muss die Lagerverwaltung über `:15000` abfragen, nicht mehr über `:5000`.
 - **Prometheus** o. Ä. auf einem anderen Rechner kommt nicht mehr an den Node-Exporter. Dann `9100` aus `PORTS` streichen.

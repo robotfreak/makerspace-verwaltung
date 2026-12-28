@@ -1,5 +1,5 @@
 #!/bin/bash
-# Startet, stoppt und prüft alle Webdienste auf dem Raspi gemeinsam.
+# Startet, stoppt und prüft alle Webdienste auf dem Server gemeinsam.
 #
 #   ./webdienste.sh start   [kürzel ...]    ohne Kürzel: alle außer Webmail
 #   ./webdienste.sh stop    [kürzel ...]    ohne Kürzel: alle
@@ -7,7 +7,7 @@
 #   ./webdienste.sh status  [kürzel ...]    zeigt auch die Kürzel
 #
 # Ohne sudo aufrufen, das Skript fragt selbst nach. Es benutzt die systemd-Dienste und
-# Container, die auf dem Raspi eingerichtet sind, und richtet selbst nichts ein.
+# Container, die auf dem Server eingerichtet sind, und richtet selbst nichts ein.
 set -uo pipefail
 
 # Kürzel | Port (- = keiner) | Name | mögliche systemd-Dienste oder docker:Container,Container
@@ -31,7 +31,7 @@ caddy             | 443  | Caddy (HTTPS)              | caddy
 # Diese Dienste starten nur, wenn man sie nennt. Das Webmail hat keinen eigenen Login.
 NUR_EINZELN="webmail"
 
-# Heißt ein Dienst auf dem Raspi anders: Zeilen "kürzel=dienstname" in diese Datei (nicht in Git).
+# Heißt ein Dienst auf dem Server anders: Zeilen "kürzel=dienstname" in diese Datei (nicht in Git).
 LOKAL="$(dirname "$(readlink -f "$0")")/webdienste.local"
 
 WARTEN=${WARTEN:-30}    # Sekunden, bis ein gestarteter Dienst auf seinem Port antworten muss

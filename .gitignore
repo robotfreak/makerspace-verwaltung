@@ -1,1 +1,3 @@
 webdienste.local
+venv/
+__pycache__/

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sperrt die direkten Ports der Dienste für andere Geräte. Übrig bleibt nur der Weg über Caddy,
-# also HTTPS mit Login. Auf dem Raspi selbst bleiben sie
+# also HTTPS mit Login. Auf dem Server selbst bleiben sie
 # offen, denn Caddy, die Health Checks und die USB-Bridge des Loggers brauchen sie.
 #
 #   sudo ./nur-https.sh an       sperren, auch nach einem Neustart
@@ -19,7 +19,10 @@ UNIT=/etc/systemd/system/makerspace-nur-https.service
 
 case "${1:-}" in
 an)
-    command -v nft >/dev/null || apt-get install -y nftables
+    if ! command -v nft >/dev/null; then
+        command -v apt-get >/dev/null || { echo "nftables fehlt und apt gibt es hier nicht. Bitte von Hand installieren."; exit 1; }
+        apt-get install -y nftables
+    fi
     # Priorität -300 liegt vor Docker, damit auch Container-Ports gesperrt sind.
     # Die ersten beiden Zeilen ersetzen eine vorhandene Tabelle.
     cat > "$REGELN" <<EOF
