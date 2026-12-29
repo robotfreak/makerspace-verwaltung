@@ -100,12 +100,14 @@ sudo ./nur-https.sh an       # rückgängig mit: aus
 ```
 
 Danach kommen andere Geräte nur noch über HTTPS und Login an die Dienste. Die alten Ports sind für sie gesperrt. Auf dem Server selbst bleiben sie offen, die
-USB-Bridge des Loggers und die Health Checks laufen also weiter.
+Health Checks laufen also weiter.
+
+Ausnahme ist der **Makerspace-Logger**: Port 8080 bleibt offen, weil die ESP32-Terminals über WLAN dort HTTP sprechen.
+Im Browser trotzdem immer `https://mein-server.local:18080` benutzen, über 8080 geht das Admin-Passwort unverschlüsselt
+durchs Netz.
 
 Vorher beachten:
 
-- **ESP32-Terminal über WLAN** (`USE_USB_SERIAL 0`): braucht HTTP auf 8080. Dann `8080` aus `PORTS` in
-  `nur-https.sh` streichen, der Logger hat ja einen eigenen Login. Über USB ist nichts zu tun.
 - **Repair-Café:** Der Link „Vault-Doku“ zeigt fest auf `http://<server>:8054/` und muss vorher auf
   `https://…:18054/` geändert werden. Tablets brauchen die CA und die neue Adresse.
 - **Labelwerk auf einem anderen Rechner** muss die Lagerverwaltung über `:15000` abfragen, nicht mehr über `:5000`.
