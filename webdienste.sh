@@ -638,7 +638,7 @@ entferne() {
             sudo systemctl --quiet disable --now caddy && entferne_unit makerspace-login &&
                 sudo rm /etc/caddy/Caddyfile /usr/local/lib/makerspace-login/login.py || return 1
             ! systemctl is-active --quiet makerspace-nur-https ||
-                meldung "Die Portsperre bleibt an, von außen ist nichts mehr erreichbar. Aufheben: sudo https/nur-https.sh aus" ;;
+                meldung "Die Portsperre bleibt an, von außen ist nur noch der Logger (8080) erreichbar. Aufheben: sudo https/nur-https.sh aus" ;;
         *)
             venv=$(sed -n 's|^ExecStart=\(.*/venv\)/bin/.*|\1|p' "$UNITS/${UNIT[$1]}.service")
             entferne_unit "${UNIT[$1]}" || return 1

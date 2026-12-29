@@ -1,7 +1,8 @@
 #!/bin/bash
 # Sperrt die direkten Ports der Dienste für andere Geräte. Übrig bleibt nur der Weg über Caddy,
 # also HTTPS mit Login. Auf dem Server selbst bleiben sie
-# offen, denn Caddy, die Health Checks und die USB-Bridge des Loggers brauchen sie.
+# offen, denn Caddy und die Health Checks brauchen sie. Port 8080 des Loggers bleibt für die
+# ESP32-Terminals auch von außen offen.
 #
 #   sudo ./nur-https.sh an       sperren, auch nach einem Neustart
 #   sudo ./nur-https.sh aus      Sperre aufheben
@@ -9,7 +10,8 @@
 set -euo pipefail
 
 # 5000 (Lagerverwaltung) lauscht ohnehin nur lokal, steht hier aber für ältere Versionen.
-PORTS="5000, 5002, 8050, 8053, 8054, 8055, 8080, 8088, 8765, 9100"
+# 8080 (Makerspace-Logger) fehlt mit Absicht: Die ESP32-Terminals sprechen dort HTTP, der Logger hat einen eigenen Login.
+PORTS="5000, 5002, 8050, 8053, 8054, 8055, 8088, 8765, 9100"
 
 TABELLE="inet makerspace_https"
 REGELN=/etc/makerspace-https.nft
@@ -54,6 +56,7 @@ EOF
     systemctl enable makerspace-nur-https
     systemctl restart makerspace-nur-https
     echo "Von außen gesperrt: $PORTS"
+    echo "Offen bleibt 8080 (Makerspace-Logger) für die ESP32-Terminals."
     ;;
 aus)
     systemctl disable --now makerspace-nur-https 2>/dev/null || true
